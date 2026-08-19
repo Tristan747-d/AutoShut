@@ -1,0 +1,17 @@
+# Builds
+build/
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+
+# Derived / per-user
+DerivedData/
+*.xcodeproj/*.xcworkspace/xcuserdata/
+
+# macOS
+.DS_Store
+*.swp
+
+# Temporary icon-render artifacts (regenerable via make_icon.swift)
+*.icns
