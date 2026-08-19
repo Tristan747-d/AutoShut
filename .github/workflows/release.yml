@@ -1,0 +1,62 @@
+name: Build & Release DMG
+
+# 触发：手动（workflow_dispatch）或推送 v* 标签（如 v1.0）
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build_dmg:
+    name: Build AutoShut.dmg + create release
+    runs-on: macos-latest
+
+    permissions:
+      contents: write          # 允许创建 Release 并上传资产
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode / Swift
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Make build scripts executable
+        run: chmod +x build.sh package_dmg.sh
+
+      - name: Build DMG
+        run: |
+          ./package_dmg.sh
+
+      - name: Upload DMG as artifact (debug/inspection)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoShut.dmg
+          path: build/AutoShut.dmg
+          if-no-files-found: error
+
+      - name: Create GitHub Release & attach DMG
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AutoShut ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          body: |
+            ## AutoShut ${{ github.ref_name }}
+
+            macOS 菜单栏小工具：后台闲置超时的 App 自动 ⌘Q 关闭。
+
+            ### 安装
+            下载 `AutoShut.dmg`，双击后把 AutoShut 拖进 Applications。
+
+            > 发布为 ad-hoc 签名（非公证）。如遇 Gatekeeper 提示「无法验证开发者」，
+            > 请 右键→打开 首次运行。
+          files: build/AutoShut.dmg
+          draft: false
+          prerelease: false
